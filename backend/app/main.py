@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 import asyncio
 import os
+import hmac
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -33,7 +34,7 @@ class AgentInput(BaseModel):
 class ChatInput(BaseModel):
     content: str = Field(min_length=1, max_length=10000)
 
-class DocumentCreateInput(BaseModel):
+def require_documents_access(authorization: str | None = Header(default=None)):\n    token = os.getenv("BUTLER_DOCUMENTS_API_TOKEN")\n    if not token:\n        raise HTTPException(503, "Document API is disabled: configure BUTLER_DOCUMENTS_API_TOKEN")\n    expected = f"Bearer {token}"\n    if not authorization or not hmac.compare_digest(authorization, expected):\n        raise HTTPException(401, "Invalid or missing document API token")\n\nclass DocumentCreateInput(BaseModel):
     path: str = Field(min_length=1, max_length=240)
     content: str = Field(max_length=1_000_000)
 
@@ -42,18 +43,18 @@ def health():
     return {"status": "ok", "runtime": "dsh" if isinstance(runtime, DshRuntime) else "mock"}
 
 @app.get("/api/documents")
-def list_documents():
+def list_documents(_auth: None = __import__("fastapi").Depends(require_documents_access)):
     return {"provider": "local-markdown", "documents": documents.list_documents()}
 
 @app.get("/api/documents/search")
-def search_documents(q: str = Query(min_length=1, max_length=200), limit: int = Query(default=20, ge=1, le=100)):
+def search_documents(q: str = Query(min_length=1, max_length=200), limit: int = Query(default=20, ge=1, le=100), _auth: None = __import__("fastapi").Depends(require_documents_access)):
     try:
         return {"provider": "local-markdown", "results": documents.search_documents(q, limit)}
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
 @app.get("/api/documents/read")
-def read_document(path: str = Query(min_length=1, max_length=240)):
+def read_document(path: str = Query(min_length=1, max_length=240), _auth: None = __import__("fastapi").Depends(require_documents_access)):
     try:
         return documents.read_document(path)
     except FileNotFoundError as exc:
@@ -62,7 +63,7 @@ def read_document(path: str = Query(min_length=1, max_length=240)):
         raise HTTPException(400, str(exc)) from exc
 
 @app.post("/api/documents", status_code=201)
-def create_document(data: DocumentCreateInput):
+def create_document(data: DocumentCreateInput, _auth: None = __import__("fastapi").Depends(require_documents_access)):
     try:
         return documents.create_document(data.path, data.content)
     except FileExistsError as exc:
