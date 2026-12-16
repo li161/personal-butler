@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bot, Plus, Send, Settings2, Trash2, Users, CheckCircle2, LoaderCircle } from "lucide-react";
 
-const API = "http://localhost:8000/api";
+const API = `${import.meta.env.VITE_API_URL || "http://localhost:8000"}/api`;
 type Agent = { id:string; name:string; role:string; instructions:string; model:string; enabled:number };
 type Message = { id:number; role:string; agent_id:string|null; content:string; created_at:string };
 type Result = { agent_id:string; agent_name:string; status:string; content:string };
