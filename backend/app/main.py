@@ -4,7 +4,7 @@ import asyncio
 import os
 import hmac
 
-from fastapi import FastAPI, HTTPException, Query, Header
+from fastapi import FastAPI, HTTPException, Query, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -43,7 +43,7 @@ def health():
     return {"status": "ok", "runtime": "dsh" if isinstance(runtime, DshRuntime) else "mock"}
 
 @app.get("/api/documents")
-def list_documents(_auth: None = __import__("fastapi").Depends(require_documents_access)):
+def list_documents(_auth: None = Depends(require_documents_access)):
     return {"provider": "local-markdown", "documents": documents.list_documents()}
 
 @app.get("/api/documents/search")
