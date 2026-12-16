@@ -6,7 +6,7 @@ A minimal, single-room multi-agent workspace. Users create their own agents; all
 
 - One unified chat room per user (single-user local demo for now).
 - Create, edit, enable/disable and delete agents.
-- Super Agent decomposes a request and dispatches work to enabled agents concurrently.
+- The chat endpoint fans a request out to all enabled agents concurrently (simple MVP dispatch; intelligent Super Agent planning is not implemented yet).
 - Agent replies and task events appear in the same conversation.
 - Runtime adapter boundary: mock runtime works out of the box; DSH integration is an explicit pending adapter, not a fabricated implementation.
 
@@ -45,5 +45,5 @@ The demo uses `BUTLER_RUNTIME=mock` by default. Do not set it to DSH yet: `DshRu
 
 ## Current status
 
-- Implemented: agent CRUD, local SQLite persistence, unified chat UI, concurrent agent dispatch in mock mode.
-- Pending: real DSH invocation, authentication/multi-tenancy, durable task queue, sandboxing, memory learning/approval, automated test suite.
+- Implemented: agent CRUD, local SQLite persistence for agents/messages, unified chat UI, concurrent fan-out to enabled agents in mock mode.
+- Pending: LLM-based Super Agent planning/routing, persisted task/run state, real DSH invocation, authentication/multi-tenancy, durable task queue, sandboxing, memory learning/approval, automated integration tests.
