@@ -3,21 +3,23 @@ from uuid import uuid4
 import asyncio
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import store
+from .documents import LocalMarkdownProvider
 from .runtime import MockRuntime, DshRuntime
 
 runtime = DshRuntime() if os.getenv("BUTLER_RUNTIME") == "dsh" else MockRuntime()
+documents = LocalMarkdownProvider.from_env()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     store.init_db()
     yield
 
-app = FastAPI(title="Personal Butler API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Personal Butler API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
@@ -31,9 +33,42 @@ class AgentInput(BaseModel):
 class ChatInput(BaseModel):
     content: str = Field(min_length=1, max_length=10000)
 
+class DocumentCreateInput(BaseModel):
+    path: str = Field(min_length=1, max_length=240)
+    content: str = Field(max_length=1_000_000)
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "runtime": "dsh" if isinstance(runtime, DshRuntime) else "mock"}
+
+@app.get("/api/documents")
+def list_documents():
+    return {"provider": "local-markdown", "documents": documents.list_documents()}
+
+@app.get("/api/documents/search")
+def search_documents(q: str = Query(min_length=1, max_length=200), limit: int = Query(default=20, ge=1, le=100)):
+    try:
+        return {"provider": "local-markdown", "results": documents.search_documents(q, limit)}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+@app.get("/api/documents/read")
+def read_document(path: str = Query(min_length=1, max_length=240)):
+    try:
+        return documents.read_document(path)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "Document not found") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+@app.post("/api/documents", status_code=201)
+def create_document(data: DocumentCreateInput):
+    try:
+        return documents.create_document(data.path, data.content)
+    except FileExistsError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 @app.get("/api/agents")
 def list_agents():
@@ -78,7 +113,7 @@ async def chat(data: ChatInput):
         return {"reply": reply, "results": []}
 
     async def run_one(agent):
-        prompt = f"角色：{agent['role']}\n指令：{agent['instructions']}\n用户任务：{content}"
+        prompt = f"角色：{agent['role']}\\n指令：{agent['instructions']}\\n用户任务：{content}"
         try:
             result = await runtime.run(agent=agent, prompt=prompt)
             return {"agent_id": agent["id"], "agent_name": agent["name"],
