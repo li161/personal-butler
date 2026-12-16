@@ -44,11 +44,15 @@ Open http://localhost:5173. The frontend expects the API at http://localhost:800
 
 ## Local Markdown documents
 
-By default, Butler uses `backend/data/documents`. Override this with an absolute directory:
+By default, Butler uses `backend/data/documents`. Override this with an absolute directory. Document endpoints are disabled unless an API token is configured:
 
 ```bash
-BUTLER_DOCUMENTS_DIR="$HOME/ButlerNotes" uvicorn app.main:app --reload --port 8000
+export BUTLER_DOCUMENTS_DIR="$HOME/ButlerNotes"
+export BUTLER_DOCUMENTS_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+uvicorn app.main:app --reload --port 8000
 ```
+
+Send `Authorization: Bearer $BUTLER_DOCUMENTS_API_TOKEN` on document API requests. Never commit the token or expose the local service directly to the public internet.
 
 API:
 - `GET /api/documents` — list Markdown files.
