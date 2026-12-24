@@ -42,11 +42,14 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS runs (
           id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-          agent_id TEXT, status TEXT NOT NULL DEFAULT 'pending',
+          session_id TEXT NOT NULL DEFAULT '', agent_id TEXT, status TEXT NOT NULL DEFAULT 'pending',
           started_at TEXT, finished_at TEXT, output TEXT, error TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_runs_task ON runs(task_id);
         """)
+        run_columns = {row[1] for row in db.execute("PRAGMA table_info(runs)").fetchall()}
+        if "session_id" not in run_columns:
+            db.execute("ALTER TABLE runs ADD COLUMN session_id TEXT NOT NULL DEFAULT ''")
         # Preserve existing installations and add a personal-assistant default.
         db.execute(
             """INSERT OR IGNORE INTO agents(id,name,role,instructions,model,enabled)
@@ -97,10 +100,10 @@ def finish_task(task_id: str, status: str, error: str | None = None):
     )
 
 
-def create_run(run_id: str, task_id: str, agent_id: str):
+def create_run(run_id: str, task_id: str, session_id: str, agent_id: str):
     execute(
-        "INSERT INTO runs(id,task_id,agent_id,status,started_at) VALUES(?,?,?,'running',CURRENT_TIMESTAMP)",
-        (run_id, task_id, agent_id),
+        "INSERT INTO runs(id,task_id,session_id,agent_id,status,started_at) VALUES(?,?,?,?, 'running',CURRENT_TIMESTAMP)",
+        (run_id, task_id, session_id, agent_id),
     )
 
 
