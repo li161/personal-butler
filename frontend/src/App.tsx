@@ -16,7 +16,11 @@ export default function App() {
   const [role,setRole] = useState("general");
   const [instructions,setInstructions] = useState("");
   const [results,setResults] = useState<Result[]>([]);
-  const [error,setError] = useState("");\n  const [memories,setMemories] = useState<any[]>([]);\n  const [showMemoryForm,setShowMemoryForm] = useState(false);\n  const [memoryTitle,setMemoryTitle] = useState("");\n  const [memoryContent,setMemoryContent] = useState("");
+  const [error,setError] = useState("");
+  const [memories,setMemories] = useState<any[]>([]);
+  const [showMemoryForm,setShowMemoryForm] = useState(false);
+  const [memoryTitle,setMemoryTitle] = useState("");
+  const [memoryContent,setMemoryContent] = useState("");
 
   async function refresh() {
     try {
@@ -38,7 +42,12 @@ export default function App() {
   async function remove(a:Agent) {
     if(confirm("确定删除 "+a.name+"？")){await fetch(API+"/agents/"+a.id,{method:"DELETE"});await refresh();}
   }
-  async function saveMemory(e:React.FormEvent) {\n    e.preventDefault();\n    const res=await fetch(API+"/memories",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:memoryTitle,content:memoryContent,category:"note",scope:"global"})});\n    if(res.ok){setMemoryTitle("");setMemoryContent("");setShowMemoryForm(false);await refresh();} else {setError("保存记忆失败");}\n  }\n  async function send(e:React.FormEvent) {
+  async function saveMemory(e:React.FormEvent) {
+    e.preventDefault();
+    const res=await fetch(API+"/memories",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:memoryTitle,content:memoryContent,category:"note",scope:"global"})});
+    if(res.ok){setMemoryTitle("");setMemoryContent("");setShowMemoryForm(false);await refresh();} else {setError("保存记忆失败");}
+  }
+  async function send(e:React.FormEvent) {
     e.preventDefault(); if(!draft.trim()||busy)return;
     const content=draft.trim();setDraft("");setBusy(true);setResults([]);setError("");
     try {
@@ -57,7 +66,9 @@ export default function App() {
       <div className="agents-head"><span>我的数字人 · {agents.length}</span><button className="icon-btn" onClick={()=>setShowForm(!showForm)} title="添加数字人"><Plus size={17}/></button></div>
       <div className="agent-list">{agents.map(a=><div className="agent-row" key={a.id}><span className={a.enabled?"agent-dot":"agent-dot off"}/><div className="agent-meta"><b>{a.name}</b><small>{a.role}</small></div><button className="tiny" onClick={()=>toggle(a)} title="启用/停用">{a.enabled?"ON":"OFF"}</button><button className="tiny danger" onClick={()=>remove(a)} title="删除"><Trash2 size={13}/></button></div>)}</div>
       {showForm&&<form className="agent-form" onSubmit={addAgent}><input placeholder="Agent 名称" value={name} onChange={e=>setName(e.target.value)} required/><input placeholder="角色，如 research" value={role} onChange={e=>setRole(e.target.value)}/><textarea placeholder="系统指令（可选）" value={instructions} onChange={e=>setInstructions(e.target.value)}/><button className="primary" type="submit">创建 Agent</button></form>}
-      <div className="agents-head"><span>个人记忆 · {memories.length}</span><button className="icon-btn" onClick={()=>setShowMemoryForm(!showMemoryForm)} title="添加记忆"><Brain size={16}/></button></div>\n      {showMemoryForm&&<form className="agent-form" onSubmit={saveMemory}><input placeholder="记忆标题" value={memoryTitle} onChange={e=>setMemoryTitle(e.target.value)} required/><textarea placeholder="值得长期记住的偏好、目标或事实" value={memoryContent} onChange={e=>setMemoryContent(e.target.value)} required/><button className="primary" type="submit">保存到长期记忆</button></form>}\n      <div className="sidebar-foot"><span className="green-dot"/> LOCAL WORKSPACE <small>PERSONAL AGENT · MVP</small></div>
+      <div className="agents-head"><span>个人记忆 · {memories.length}</span><button className="icon-btn" onClick={()=>setShowMemoryForm(!showMemoryForm)} title="添加记忆"><Brain size={16}/></button></div>
+      {showMemoryForm&&<form className="agent-form" onSubmit={saveMemory}><input placeholder="记忆标题" value={memoryTitle} onChange={e=>setMemoryTitle(e.target.value)} required/><textarea placeholder="值得长期记住的偏好、目标或事实" value={memoryContent} onChange={e=>setMemoryContent(e.target.value)} required/><button className="primary" type="submit">保存到长期记忆</button></form>}
+      <div className="sidebar-foot"><span className="green-dot"/> LOCAL WORKSPACE <small>PERSONAL AGENT · MVP</small></div>
     </aside>
     <main className="main">
       <header><div><div className="eyebrow">PERSONAL ASSISTANT WORKSPACE</div><h1>个人管家</h1><p>你的个人助手，帮你持续处理工作、学习与生活事务。</p></div><div className="header-status"><span className="green-dot"/> SYSTEM READY <Settings2 size={16}/></div></header>
