@@ -263,6 +263,8 @@ async def create_task(data: TaskInput):
     if not content:
         raise HTTPException(400, "Task content cannot be empty")
     if data.agent_ids:
+        if len(set(data.agent_ids)) != len(data.agent_ids):
+            raise HTTPException(400, "agent_ids must be unique")
         agents = []
         for agent_id in data.agent_ids:
             agent = next((a for a in list_agents() if a["id"] == agent_id and a["enabled"]), None)
