@@ -1,65 +1,78 @@
 # Personal Butler
 
-A local-first desktop companion for running your own small AI team.
+A local-first Personal Agent desktop app. DeepSeek-compatible model execution, personal memory, and task/run tracking are included as an incremental foundation.
 
-## Run as a desktop app (Windows / macOS)
+## Run (Windows / macOS)
 
-Prerequisites:
-- Python 3.11+
-- Node.js LTS (includes npm)
+Prerequisites: Python 3.11+ and Node.js LTS.
 
-Windows: double-click `start.bat`.
+- Windows: double-click `start.bat`.
+- macOS: `chmod +x start.command && ./start.command`.
 
-macOS: from Terminal run:
+The local API binds to `127.0.0.1:8765`. SQLite data is stored in `backend/butler.db`; Markdown memories are stored in `backend/data/memory` by default.
+
+## Configure a real model
+
+Set these environment variables before launching:
 
 ```bash
-chmod +x start.command
-./start.command
+export BUTLER_RUNTIME=deepseek
+export DEEPSEEK_API_KEY=your_api_key
+export DEEPSEEK_MODEL=deepseek-chat
+# Optional:
+export DEEPSEEK_BASE_URL=https://api.deepseek.com
 ```
 
-The first launch creates a Python virtual environment, installs dependencies, builds the frontend, and opens the desktop window. Later launches reuse the installed dependencies and rebuild the frontend before opening the app.
+Without these settings the app uses Mock Runtime and clearly labels its response as a demo. `BUTLER_RUNTIME=dsh` is intentionally not enabled yet: the native DSH adapter requires verification against the exact installed DeepSeek Harness version and its supported session, streaming, cancellation and tool APIs.
 
-The local API binds to `127.0.0.1:8765`; it is not exposed to your LAN or the public internet. SQLite data is stored in `backend/butler.db`. Your Agent definitions and conversation history remain on this computer.
+## Current capabilities
 
-## Current capability boundary
+- Personal Butler default identity; normal messages route to it rather than broadcasting to every Agent.
+- Explicit `@AgentName` routing and optional multi-Agent task execution via `POST /api/tasks`.
+- Separate durable Task and Run records with statuses and outputs.
+- Global and per-Agent personal memory, indexed in SQLite and stored as Markdown.
+- Simple lexical memory retrieval injected into model context.
+- DeepSeek / OpenAI-compatible chat completion adapter.
+- Existing Agent CRUD and safe local Markdown document API.
 
-- Desktop window: pywebview shell around the local web UI.
-- Agent management: create, edit (enable/disable), and delete Agents.
-- Conversation: messages persist in local SQLite.
-- Runtime: Mock Runtime by default. The DSH adapter is not yet implemented; do not set `BUTLER_RUNTIME=dsh` expecting real model execution.
-- Local Markdown API: disabled until `BUTLER_DOCUMENTS_API_TOKEN` is configured.
-- Voice, screen perception, computer control, task timeline and durable task recovery are not implemented yet.
+## API
 
-## Development mode
+- `GET /api/health`
+- `GET/POST /api/agents`, `PATCH/DELETE /api/agents/{id}`
+- `POST /api/chat` with `{ "content": "..." }`; optionally pass `agent_id`.
+- `POST /api/tasks` with `{ "content": "...", "agent_ids": ["..."] }` to fan out one task to selected Agents.
+- `GET /api/tasks` for task and run history.
+- `GET/POST /api/memories` for personal memory.
+- `GET/POST /api/documents` (requires `BUTLER_DOCUMENTS_API_TOKEN`).
+
+## Development
 
 Backend:
-
 ```bash
 cd backend
 python -m venv .venv
-# activate the environment, then:
+source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Frontend (another terminal):
-
+Frontend:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Set `VITE_API_URL=http://localhost:8000` only if the backend uses a different address.
+Tests:
+```bash
+cd backend
+python -m unittest discover -s tests -v
+```
 
-## Local Markdown documents
+## Not implemented yet
 
-Set `BUTLER_DOCUMENTS_DIR` to the directory containing your notes and `BUTLER_DOCUMENTS_API_TOKEN` to a strong random token before starting the backend. Never expose this local API directly to the public internet.
-
-## Architecture
-
-- Frontend: React + TypeScript + Vite
-- Backend: FastAPI + Pydantic
-- Persistence: SQLite
-- Desktop shell: pywebview
-- Runtime boundary: Mock Runtime now; real DeepSeek Harness integration is pending API verification.
+- Native DeepSeek Harness runtime integration (API compatibility must be verified first).
+- Tool/plugin execution and user-granted external account connections.
+- Streaming, cancellation and durable recovery of in-flight runs after process restart.
+- Scheduler, proactive notifications, voice, screen perception and computer control.
+- Vector/semantic memory retrieval and user-confirmed memory candidate workflow.
