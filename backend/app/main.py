@@ -212,8 +212,9 @@ async def execute_task(content: str, agents: list[dict]) -> dict:
     store.create_task(task_id, title, content, agents[0]["id"])
     store.add_message("user", content)
     run_ids = {agent["id"]: str(uuid4()) for agent in agents}
+    session_ids = {agent["id"]: str(uuid4()) for agent in agents}
     for agent in agents:
-        store.create_run(run_ids[agent["id"]], task_id, agent["id"])
+        store.create_run(run_ids[agent["id"]], task_id, session_ids[agent["id"]], agent["id"])
 
     async def run_one(agent):
         try:
@@ -227,11 +228,11 @@ async def execute_task(content: str, agents: list[dict]) -> dict:
             store.finish_run(run_ids[agent["id"]], "completed", output=output)
             store.add_message("agent", output, agent["id"])
             return {"agent_id": agent["id"], "agent_name": agent["name"],
-                    "run_id": run_ids[agent["id"]], "status": "completed", "content": output}
+                    "run_id": run_ids[agent["id"]], "session_id": session_ids[agent["id"]], "status": "completed", "content": output}
         except Exception as exc:
             store.finish_run(run_ids[agent["id"]], "failed", error=str(exc))
             return {"agent_id": agent["id"], "agent_name": agent["name"],
-                    "run_id": run_ids[agent["id"]], "status": "failed", "content": str(exc)}
+                    "run_id": run_ids[agent["id"]], "session_id": session_ids[agent["id"]], "status": "failed", "content": str(exc)}
 
     results = await asyncio.gather(*(run_one(agent) for agent in agents))
     successful = [item for item in results if item["status"] == "completed"]
