@@ -65,7 +65,9 @@ class MemoryService:
 
     def relevant(self, query: str, agent_id: str | None = None) -> list[dict]:
         # Simple local lexical retrieval for MVP; replaceable by hybrid/vector retrieval.
-        tokens = {t for t in re.findall(r"[\w\u4e00-\u9fff]{2,}", query.lower())}
+        tokens = set(re.findall(r"[a-z0-9_]{2,}", query.lower()))
+        for run in re.findall(r"[\u4e00-\u9fff]+", query):
+            tokens.update(run[i:i + 2] for i in range(len(run) - 1))
         items = store.rows(
             """SELECT * FROM memory_items WHERE scope='global' OR agent_id=?
                ORDER BY updated_at DESC LIMIT 100""", (agent_id,)
