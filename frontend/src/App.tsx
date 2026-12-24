@@ -20,9 +20,9 @@ export default function App() {
 
   async function refresh() {
     try {
-      const [a,m] = await Promise.all([fetch(API+"/agents"),fetch(API+"/messages")]);
-      if (!a.ok || !m.ok) throw new Error("API 请求失败");
-      setAgents(await a.json()); setMessages(await m.json());
+      const [a,m,mem] = await Promise.all([fetch(API+"/agents"),fetch(API+"/messages"),fetch(API+"/memories")]);
+      if (!a.ok || !m.ok || !mem.ok) throw new Error("API 请求失败");
+      setAgents(await a.json()); setMessages(await m.json()); setMemories(await mem.json());
     } catch { setError("无法连接后端。请先启动 FastAPI（localhost:8000）。"); }
   }
   useEffect(()=>{ void refresh(); },[]);
@@ -60,10 +60,10 @@ export default function App() {
       <div className="agents-head"><span>个人记忆 · {memories.length}</span><button className="icon-btn" onClick={()=>setShowMemoryForm(!showMemoryForm)} title="添加记忆"><Brain size={16}/></button></div>\n      {showMemoryForm&&<form className="agent-form" onSubmit={saveMemory}><input placeholder="记忆标题" value={memoryTitle} onChange={e=>setMemoryTitle(e.target.value)} required/><textarea placeholder="值得长期记住的偏好、目标或事实" value={memoryContent} onChange={e=>setMemoryContent(e.target.value)} required/><button className="primary" type="submit">保存到长期记忆</button></form>}\n      <div className="sidebar-foot"><span className="green-dot"/> LOCAL WORKSPACE <small>PERSONAL AGENT · MVP</small></div>
     </aside>
     <main className="main">
-      <header><div><div className="eyebrow">PERSONAL ASSISTANT WORKSPACE</div><h1>Butler Room</h1><p>你的个人助手，帮你持续处理工作、学习与生活事务。</p></div><div className="header-status"><span className="green-dot"/> SYSTEM READY <Settings2 size={16}/></div></header>
+      <header><div><div className="eyebrow">PERSONAL ASSISTANT WORKSPACE</div><h1>个人管家</h1><p>你的个人助手，帮你持续处理工作、学习与生活事务。</p></div><div className="header-status"><span className="green-dot"/> SYSTEM READY <Settings2 size={16}/></div></header>
       <section className="conversation">
-        <div className="date-line"><span/> TEAM CONVERSATION <span/></div>
-        {messages.length===0&&<div className="welcome"><div className="welcome-icon"><Bot size={30}/></div><h2>你的 AI 团队已就位</h2><p>告诉管家你想完成什么；默认由个人管家接待，也可以通过 @数字人 指定专业角色。</p><div className="suggestions"><button onClick={()=>setDraft("帮我分析一个新产品的市场机会")}>分析产品市场机会 ↗</button><button onClick={()=>setDraft("帮我研究最新的 Agent 技术趋势")}>研究 Agent 技术趋势 ↗</button></div></div>}
+        <div className="date-line"><span/> PERSONAL CONVERSATION <span/></div>
+        {messages.length===0&&<div className="welcome"><div className="welcome-icon"><Bot size={30}/></div><h2>你的个人助手已就位</h2><p>告诉管家你想完成什么；默认由个人管家接待，也可以通过 @数字人 指定专业角色。</p><div className="suggestions"><button onClick={()=>setDraft("帮我分析一个新产品的市场机会")}>分析产品市场机会 ↗</button><button onClick={()=>setDraft("帮我研究最新的 Agent 技术趋势")}>研究 Agent 技术趋势 ↗</button></div></div>}
         {messages.map(m=><div className={"message "+m.role} key={m.id}><div className="avatar">{m.role==="user"?"你":m.role==="agent"?"A":"B"}</div><div className="bubble"><div className="msg-meta">{m.role==="user"?"YOU":m.role==="agent"?"AGENT":"BUTLER"} · {m.created_at}</div><div className="msg-content">{m.content}</div></div></div>)}
         {busy&&<div className="working"><LoaderCircle className="spin" size={17}/> 正在并行调度 {agents.filter(a=>a.enabled).length} 个 Agent…</div>}
         {results.length>0&&<div className="result-panel"><div className="result-title"><CheckCircle2 size={16}/> EXECUTION SUMMARY</div>{results.map(r=><div className="result" key={r.agent_id}><b>{r.agent_name}</b><span className={r.status}>{r.status}</span><p>{r.content}</p></div>)}</div>}
